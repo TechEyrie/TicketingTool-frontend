@@ -1,0 +1,203 @@
+@import 'tailwindcss';
+
+/* Dark mode is controlled by the .dark class on <html>, never by the OS alone. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+  Design tokens. Every colour, radius and shadow in the app comes from here.
+  No component may hard-code a hex value.
+*/
+:root {
+  --background: #fafafa;
+  --surface: #ffffff;
+  --surface-muted: #f4f5f7;
+  --surface-sunken: #f0f1f4;
+  --foreground: #0f1115;
+  --foreground-soft: #3f4552;
+  --muted-foreground: #6b7280;
+  --border: #e5e7eb;
+  --border-strong: #d6dae1;
+
+  --accent: #eab308;
+  --accent-hover: #ca9a06;
+  --accent-foreground: #1a1500;
+  --accent-soft: #fdf6dc;
+
+  --success: #12855f;
+  --success-soft: #e6f6ef;
+  --warning: #c2410c;
+  --warning-soft: #fdf0e7;
+  --danger: #c02c2c;
+  --danger-soft: #fdecec;
+  --info: #1d4ed8;
+  --info-soft: #eaf0fe;
+
+  --ring: #ca9a06;
+
+  --radius: 10px;
+  --shadow-soft: 0 1px 2px rgba(15, 17, 21, 0.04), 0 8px 24px -16px rgba(15, 17, 21, 0.18);
+  --shadow-pop: 0 2px 6px rgba(15, 17, 21, 0.06), 0 16px 40px -20px rgba(15, 17, 21, 0.28);
+}
+
+.dark {
+  --background: #0b0c0f;
+  --surface: #121418;
+  --surface-muted: #16181d;
+  --surface-sunken: #1c1f26;
+  --foreground: #f3f4f6;
+  --foreground-soft: #c8ccd4;
+  --muted-foreground: #8b919d;
+  --border: #24272e;
+  --border-strong: #32363f;
+
+  --accent: #f5c542;
+  --accent-hover: #ffd666;
+  --accent-foreground: #1a1500;
+  --accent-soft: #2b2410;
+
+  --success: #4ade9b;
+  --success-soft: #12241c;
+  --warning: #fb923c;
+  --warning-soft: #2a1a10;
+  --danger: #f47b7b;
+  --danger-soft: #2a1616;
+  --info: #8ab0ff;
+  --info-soft: #141c2e;
+
+  --ring: #f5c542;
+
+  --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px -16px rgba(0, 0, 0, 0.6);
+  --shadow-pop: 0 2px 6px rgba(0, 0, 0, 0.45), 0 16px 40px -20px rgba(0, 0, 0, 0.7);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-foreground: var(--foreground);
+  --color-foreground-soft: var(--foreground-soft);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+
+  --color-ring: var(--ring);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --radius-card: var(--radius);
+  --shadow-soft: var(--shadow-soft);
+  --shadow-pop: var(--shadow-pop);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--foreground);
+    letter-spacing: -0.015em;
+    font-weight: 600;
+  }
+
+  /* Numbers line up in tables and stat lists. */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--foreground);
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  .shadow-soft {
+    box-shadow: var(--shadow-soft);
+  }
+
+  .shadow-pop {
+    box-shadow: var(--shadow-pop);
+  }
+
+  .grid-lines {
+    background-image:
+      linear-gradient(to right, var(--border) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--border) 1px, transparent 1px);
+    background-size: 48px 48px;
+    mask-image: radial-gradient(ellipse at 50% 0%, black 20%, transparent 75%);
+  }
+}

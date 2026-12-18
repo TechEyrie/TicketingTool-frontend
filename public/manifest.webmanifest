@@ -1,0 +1,24 @@
+{
+  "name": "Saqrih — Projects, tasks and tickets",
+  "short_name": "Saqrih",
+  "description": "Projects, deliverables, tasks and tickets for your team and your clients.",
+  "start_url": "/overview",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#fafafa",
+  "theme_color": "#0b0c0f",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
