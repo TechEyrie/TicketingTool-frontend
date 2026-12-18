@@ -14,6 +14,7 @@ type Mention = { query: string; start: number };
 /**
  * Textarea that shows a dropdown of workspace people when you type "@".
  * Pick a name with click, Enter or Tab. Arrow keys move through the list.
+ * Set singleLine for one-line fields. Then Enter calls onSubmit when the list is closed.
  */
 export const MentionTextarea = React.forwardRef<
   HTMLTextAreaElement,
@@ -21,10 +22,13 @@ export const MentionTextarea = React.forwardRef<
     value: string;
     onChange: (value: string) => void;
     invalid?: boolean;
+    singleLine?: boolean;
+    onSubmit?: () => void;
   }
->(({ value, onChange, invalid, className, onKeyDown, ...props }, forwardedRef) => {
+>(({ value, onChange, invalid, className, onKeyDown, singleLine, onSubmit, ...props }, forwardedRef) => {
   const [mention, setMention] = React.useState<Mention | null>(null);
   const [active, setActive] = React.useState(0);
+  const [dropUp, setDropUp] = React.useState(true);
   const innerRef = React.useRef<HTMLTextAreaElement | null>(null);
   const { session } = useSession();
   const { data: peopleData } = usePeople();
@@ -40,12 +44,22 @@ export const MentionTextarea = React.forwardRef<
     else if (forwardedRef) forwardedRef.current = node;
   }
 
+  function chooseSide() {
+    const element = innerRef.current;
+    if (!element) return;
+    const rect = element.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    setDropUp(spaceBelow < 180 && spaceBelow < spaceAbove);
+  }
+
   function handleChange(event: React.ChangeEvent<HTMLTextAreaElement>) {
     const next = event.target.value;
     onChange(next);
     const caret = event.target.selectionStart ?? next.length;
     const match = /(?:^|\s)@([\p{L}\p{N}_.-]*)$/u.exec(next.slice(0, caret));
     if (match) {
+      if (!mention) chooseSide();
       setMention({ query: match[1] ?? '', start: caret - (match[1]?.length ?? 0) - 1 });
       setActive(0);
     } else {
@@ -93,6 +107,11 @@ export const MentionTextarea = React.forwardRef<
         return;
       }
     }
+    if (singleLine && event.key === 'Enter') {
+      event.preventDefault();
+      onSubmit?.();
+      return;
+    }
     onKeyDown?.(event);
   }
 
@@ -102,7 +121,10 @@ export const MentionTextarea = React.forwardRef<
         <ul
           role="listbox"
           aria-label="Team members"
-          className="absolute bottom-full left-0 z-30 mb-1 w-64 overflow-hidden rounded-[10px] border border-border bg-surface py-1 shadow-pop"
+          className={cn(
+            'absolute left-0 z-30 w-64 overflow-hidden rounded-[10px] border border-border bg-surface py-1 shadow-pop',
+            dropUp ? 'bottom-full mb-1' : 'top-full mt-1',
+          )}
         >
           {suggestions.map((person, index) => (
             <li key={person.id} role="option" aria-selected={index === active}>
@@ -131,8 +153,9 @@ export const MentionTextarea = React.forwardRef<
         value={value}
         onChange={handleChange}
         onKeyDown={handleKeyDown}
-        className={className}
+        className={cn(singleLine && 'min-h-0 resize-none', className)}
         invalid={invalid}
+        rows={singleLine ? 1 : undefined}
         aria-autocomplete="list"
       />
     </div>

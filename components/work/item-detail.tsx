@@ -9,6 +9,7 @@ import * as React from 'react';
 import { AttachmentsSection } from '@/components/work/attachments-section';
 import { CopilotCard } from '@/components/work/copilot-card';
 import { CommentsSection } from '@/components/work/comments-section';
+import { MentionText } from '@/components/work/mention-text';
 import { MentionTextarea } from '@/components/work/mention-textarea';
 import { TimeSection } from '@/components/work/time-section';
 import { PriorityPill, SlaPill, StatusPill } from '@/components/work/pills';
@@ -40,6 +41,7 @@ export function ItemDetail({ itemId, type }: { itemId: string; type: ItemType })
   const update = useUpdateItem(itemId);
   const remove = useDeleteItem(itemId);
   const { data: peopleData } = usePeople();
+  const team = (peopleData?.people ?? []).filter((person) => person.role !== 'client');
 
   const [editingTitle, setEditingTitle] = React.useState(false);
   const [titleDraft, setTitleDraft] = React.useState('');
@@ -316,7 +318,7 @@ export function ItemDetail({ itemId, type }: { itemId: string; type: ItemType })
                 </div>
               ) : item.description ? (
                 <p className="whitespace-pre-wrap break-words text-[13px] leading-6 text-foreground-soft">
-                  {item.description}
+                  <MentionText text={item.description} people={team} />
                 </p>
               ) : (
                 <p className="text-[12.5px] text-muted-foreground">
@@ -356,7 +358,7 @@ export function ItemDetail({ itemId, type }: { itemId: string; type: ItemType })
                           aria-label={`Mark "${row.text}" as ${row.done ? 'not done' : 'done'}`}
                         />
                         <span className={row.done ? 'flex-1 text-[12.5px] text-muted-foreground line-through' : 'flex-1 text-[12.5px]'}>
-                          {row.text}
+                          <MentionText text={row.text} people={team} />
                         </span>
                         <button
                           type="button"
@@ -370,19 +372,17 @@ export function ItemDetail({ itemId, type }: { itemId: string; type: ItemType })
                     ))}
                   </ul>
                 )}
-                <div className="flex items-center gap-2 pt-1">
-                  <Input
-                    value={checkInput}
-                    onChange={(event) => setCheckInput(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter') {
-                        event.preventDefault();
-                        void addChecklistItem();
-                      }
-                    }}
-                    placeholder="Add a step…"
-                    className="h-8"
-                  />
+                <div className="flex flex-1 items-center gap-2 pt-1">
+                  <div className="min-w-0 flex-1">
+                    <MentionTextarea
+                      value={checkInput}
+                      onChange={setCheckInput}
+                      onSubmit={() => void addChecklistItem()}
+                      singleLine
+                      placeholder="Add a step…"
+                      className="h-8 py-1.5"
+                    />
+                  </div>
                   <Button size="sm" variant="secondary" disabled={!checkInput.trim()} onClick={() => void addChecklistItem()}>
                     Add
                   </Button>

@@ -6,10 +6,10 @@ import Link from 'next/link';
 import * as React from 'react';
 
 import { useSession } from '@/components/session-provider';
+import { MentionTextarea } from '@/components/work/mention-textarea';
 import { PriorityPill, SlaPill, StatusPill } from '@/components/work/pills';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs } from '@/components/ui/tabs';
 import { useToast } from '@/components/ui/toast';
@@ -41,7 +41,7 @@ export default function TriagePage() {
   const [busy, setBusy] = React.useState(false);
   const [comment, setComment] = React.useState('');
   const [sending, setSending] = React.useState(false);
-  const commentRef = React.useRef<HTMLInputElement>(null);
+  const commentRef = React.useRef<HTMLTextAreaElement>(null);
 
   const tickets = useItems({
     type: 'ticket',
@@ -300,19 +300,17 @@ export default function TriagePage() {
                 </ul>
               )}
               <div className="flex items-center gap-2 pt-1">
-                <Input
-                  ref={commentRef}
-                  value={comment}
-                  onChange={(event) => setComment(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault();
-                      void sendComment();
-                    }
-                  }}
-                  placeholder="Add an internal note (C)…"
-                  className="h-8"
-                />
+                <div className="min-w-0 flex-1">
+                  <MentionTextarea
+                    ref={commentRef}
+                    value={comment}
+                    onChange={setComment}
+                    onSubmit={() => void sendComment()}
+                    singleLine
+                    placeholder="Add an internal note (C)…"
+                    className="h-8 py-1.5"
+                  />
+                </div>
                 <Button size="sm" variant="secondary" disabled={!comment.trim()} loading={sending} onClick={() => void sendComment()}>
                   <Send className="size-3.5" aria-hidden /> Add
                 </Button>

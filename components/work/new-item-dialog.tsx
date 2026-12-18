@@ -7,7 +7,7 @@ import * as React from 'react';
 import { usePeople, useProjects, useCreateItem, useTemplates } from '@/lib/queries';
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
-import { Field, Select, Textarea } from '@/components/ui/field';
+import { Field, Select } from '@/components/ui/field';
 import { MentionTextarea } from '@/components/work/mention-textarea';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
@@ -449,11 +449,11 @@ export function NewItemDialog({
             />
           </Field>
 
-          <Field label="Checklist" htmlFor="checklist" hint="One step per line.">
-            <Textarea
+          <Field label="Checklist" htmlFor="checklist" hint="One step per line. Type @ to mention a teammate.">
+            <MentionTextarea
               id="checklist"
               value={checklistText}
-              onChange={(event) => setChecklistText(event.target.value)}
+              onChange={setChecklistText}
               placeholder={'Write the copy\nSend for review'}
               className="min-h-16 text-[12.5px]"
             />

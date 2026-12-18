@@ -3,10 +3,12 @@
 import { Clock, Play, Square, Trash2 } from 'lucide-react';
 import * as React from 'react';
 
+import { MentionText } from '@/components/work/mention-text';
+import { MentionTextarea } from '@/components/work/mention-textarea';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
-import { useLogTime } from '@/lib/queries';
+import { useLogTime, usePeople } from '@/lib/queries';
 import { ApiError, apiFetch } from '@/lib/api';
 import { formatMinutes, formatShortDate } from '@/lib/format';
 import { useRunningTimer, useStartTimer, useStopTimer } from '@/lib/timer';
@@ -27,14 +29,15 @@ export function TimeSection({ itemId, entries, minutes }: { itemId: string; entr
   const [error, setError] = React.useState<string | null>(null);
   const toast = useToast();
   const log = useLogTime(itemId);
+  const { data: peopleData } = usePeople();
+  const team = (peopleData?.people ?? []).filter((person) => person.role !== 'client');
   const queryClient = useQueryClient();
   const running = useRunningTimer();
   const startTimer = useStartTimer();
   const stopTimer = useStopTimer();
   const [busy, setBusy] = React.useState(false);
 
-  async function submit(event: React.FormEvent) {
-    event.preventDefault();
+  async function submit() {
     const amount = Number(value);
     if (!Number.isFinite(amount) || amount <= 0) {
       setError('Add how many minutes you spent.');
@@ -109,7 +112,7 @@ export function TimeSection({ itemId, entries, minutes }: { itemId: string; entr
                 {formatMinutes(entry.minutes)}
               </span>
               <span className="min-w-0 flex-1 truncate text-[12px] text-muted-foreground">
-                {entry.note || 'No note'} · {entry.userName} · {formatShortDate(entry.spentOn)}
+                {entry.note ? <MentionText text={entry.note} people={team} /> : 'No note'} · {entry.userName} · {formatShortDate(entry.spentOn)}
                 {entry.billable === false ? ' · Non-billable' : ''}
                 {entry.status && entry.status !== 'draft' ? ` · ${STATUS_LABEL[entry.status] ?? entry.status}` : ''}
               </span>
@@ -128,7 +131,13 @@ export function TimeSection({ itemId, entries, minutes }: { itemId: string; entr
         </ul>
       ) : null}
 
-      <form onSubmit={submit} className="flex flex-wrap items-end gap-2 border-t border-border bg-surface-muted/30 p-3">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+        className="flex flex-wrap items-end gap-2 border-t border-border bg-surface-muted/30 p-3"
+      >
         <label className="w-20">
           <span className="mb-1 block text-[11.5px] text-muted-foreground">Minutes</span>
           <Input
@@ -142,11 +151,13 @@ export function TimeSection({ itemId, entries, minutes }: { itemId: string; entr
         </label>
         <label className="min-w-32 flex-1">
           <span className="mb-1 block text-[11.5px] text-muted-foreground">Note</span>
-          <Input
+          <MentionTextarea
             value={note}
-            onChange={(event) => setNote(event.target.value)}
+            onChange={setNote}
+            onSubmit={() => void submit()}
+            singleLine
             placeholder="What did you work on?"
-            className="h-8"
+            className="h-8 py-1.5"
           />
         </label>
         <label className="flex h-8 items-center gap-1.5 text-[12px] text-foreground-soft">

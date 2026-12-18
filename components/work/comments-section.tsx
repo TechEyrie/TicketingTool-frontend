@@ -6,37 +6,14 @@ import * as React from 'react';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/field';
+import { MentionText } from '@/components/work/mention-text';
 import { MentionTextarea } from '@/components/work/mention-textarea';
 import { useToast } from '@/components/ui/toast';
 import { useAddComment, useDeleteComment, usePeople } from '@/lib/queries';
 import { ApiError } from '@/lib/api';
 import { useSession } from '@/components/session-provider';
-import type { Comment, Person } from '@/lib/types';
+import type { Comment } from '@/lib/types';
 import { timeAgo } from '@/lib/utils';
-
-/** "@Name" of a team member in a comment body gets the accent colour. */
-function CommentBody({ body, people }: { body: string; people: Person[] }) {
-  if (people.length === 0) return <>{body}</>;
-  const names = new Set<string>();
-  for (const person of people) {
-    names.add(person.name.toLowerCase());
-    names.add((person.name.toLowerCase().split(/\s+/)[0] ?? '').trim());
-  }
-  const parts = body.split(/(@[\p{L}][\p{L}\p{N}._-]*(?:\s+[\p{L}][\p{L}\p{N}._-]*)?)/gu);
-  return (
-    <>
-      {parts.map((part, index) =>
-        part.startsWith('@') && names.has(part.slice(1).toLowerCase()) ? (
-          <span key={index} className="rounded-[4px] bg-accent-soft px-0.5 font-medium text-accent">
-            {part}
-          </span>
-        ) : (
-          <React.Fragment key={index}>{part}</React.Fragment>
-        ),
-      )}
-    </>
-  );
-}
 
 export function CommentsSection({
   itemId,
@@ -120,7 +97,7 @@ export function CommentsSection({
                   <span className="text-[11px] text-muted-foreground">{timeAgo(comment.createdAt)}</span>
                 </div>
                 <p className="mt-1 whitespace-pre-wrap break-words text-[13px] leading-6 text-foreground-soft">
-                  <CommentBody body={comment.body} people={allowInternal ? team : []} />
+                  <MentionText text={comment.body} people={allowInternal ? team : []} />
                 </p>
               </div>
               {comment.authorId && comment.authorId === session?.user.id ? (
