@@ -35,10 +35,15 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [workspaceId, setWorkspaceId] = React.useState<string | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  // Only the newest /me call may change the session. An older 401 must not
+  // erase a session that a newer call (for example after sign in) just set.
+  const requestId = React.useRef(0);
 
   const load = React.useCallback(async () => {
+    const id = ++requestId.current;
     try {
       const next = await apiFetch<Session>('/api/auth/me', { noWorkspace: true });
+      if (id !== requestId.current) return;
       setSession(next);
       setError(null);
 
@@ -52,6 +57,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       setActiveWorkspace(choice?.id ?? null);
       setWorkspaceId(choice?.id ?? null);
     } catch (caught) {
+      if (id !== requestId.current) return;
       if (caught instanceof ApiError && caught.isAuth) {
         setSession(null);
         setError(null);
@@ -63,7 +69,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         );
       }
     } finally {
-      setLoading(false);
+      if (id === requestId.current) setLoading(false);
     }
   }, []);
 

@@ -20,11 +20,18 @@ export default function SignupPage() {
   const router = useRouter();
   const reduced = useReducedMotion();
   const toast = useToast();
-  const { refresh } = useSession();
+  const { refresh, session, loading } = useSession();
 
   const [form, setForm] = React.useState({ name: '', email: '', password: '', workspaceName: '' });
   const [errors, setErrors] = React.useState<Errors>({});
   const [busy, setBusy] = React.useState(false);
+
+  // The session cookie belongs to the API host, so the server cannot tell here
+  // if the person is signed in. Once the session loads, leave the sign-up page.
+  React.useEffect(() => {
+    if (loading || !session) return;
+    router.replace('/overview');
+  }, [loading, session, router]);
 
   function update(key: keyof typeof form) {
     return (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -60,7 +67,7 @@ export default function SignupPage() {
       });
       await refresh();
       toast.success('Your account is ready. Add a client to start.');
-      router.push('/overview');
+      router.replace('/overview');
     } catch (caught) {
       if (caught instanceof ApiError) {
         const field = caught.field;
@@ -69,6 +76,7 @@ export default function SignupPage() {
       } else {
         setErrors({ form: 'Something went wrong. Try again.' });
       }
+    } finally {
       setBusy(false);
     }
   }

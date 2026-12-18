@@ -18,7 +18,7 @@ export default function LoginPage() {
   const router = useRouter();
   const reduced = useReducedMotion();
   const toast = useToast();
-  const { refresh } = useSession();
+  const { refresh, session, loading, workspace } = useSession();
 
   const [mode, setMode] = React.useState<'login' | 'forgot'>('login');
   const [email, setEmail] = React.useState('');
@@ -26,6 +26,14 @@ export default function LoginPage() {
   const [errors, setErrors] = React.useState<{ email?: string; password?: string; form?: string }>({});
   const [busy, setBusy] = React.useState(false);
   const [resetSent, setResetSent] = React.useState(false);
+
+  // The session cookie belongs to the API host, so the server cannot tell here
+  // if the person is signed in. Once the session loads, leave the sign-in page.
+  React.useEffect(() => {
+    if (loading || !session) return;
+    const active = session.workspaces.find((entry) => entry.id === workspace?.id) ?? session.workspaces[0];
+    router.replace(active?.isClientPortal ? '/portal' : '/overview');
+  }, [loading, session, workspace, router]);
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -37,15 +45,15 @@ export default function LoginPage() {
 
     setBusy(true);
     try {
-      const session = await apiFetch<Session>('/api/auth/login', {
+      const next = await apiFetch<Session>('/api/auth/login', {
         method: 'POST',
         body: { email: email.trim(), password },
         noWorkspace: true,
       });
       await refresh();
-      toast.success(`Welcome back, ${session.user.name.split(' ')[0]}.`);
-      const first = session.workspaces[0];
-      router.push(first?.isClientPortal ? '/portal' : '/overview');
+      toast.success(`Welcome back, ${next.user.name.split(' ')[0]}.`);
+      const first = next.workspaces[0];
+      router.replace(first?.isClientPortal ? '/portal' : '/overview');
     } catch (caught) {
       if (caught instanceof ApiError) {
         const field = caught.field;
@@ -54,6 +62,7 @@ export default function LoginPage() {
       } else {
         setErrors({ form: 'Something went wrong. Try again.' });
       }
+    } finally {
       setBusy(false);
     }
   }
