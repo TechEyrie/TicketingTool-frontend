@@ -6,14 +6,13 @@ import * as React from 'react';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/field';
+import { MentionTextarea } from '@/components/work/mention-textarea';
 import { useToast } from '@/components/ui/toast';
 import { useAddComment, useDeleteComment, usePeople } from '@/lib/queries';
 import { ApiError } from '@/lib/api';
 import { useSession } from '@/components/session-provider';
 import type { Comment, Person } from '@/lib/types';
-import { cn, timeAgo } from '@/lib/utils';
-
-type Mention = { query: string; start: number };
+import { timeAgo } from '@/lib/utils';
 
 /** "@Name" of a team member in a comment body gets the accent colour. */
 function CommentBody({ body, people }: { body: string; people: Person[] }) {
@@ -51,70 +50,16 @@ export function CommentsSection({
   const [body, setBody] = React.useState('');
   const [internal, setInternal] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
-  const [mention, setMention] = React.useState<Mention | null>(null);
-  const [active, setActive] = React.useState(0);
-  const textareaRef = React.useRef<HTMLTextAreaElement>(null);
   const toast = useToast();
   const add = useAddComment(itemId);
   const remove = useDeleteComment(itemId);
   const { session } = useSession();
   // Staff only: the client portal never loads the team list.
+  // Used to highlight @names that match the people in this workspace.
   const { data: peopleData } = usePeople({ enabled: allowInternal });
   const team = (peopleData?.people ?? []).filter(
     (person) => person.id !== session?.user.id && person.role !== 'client',
   );
-  const query = mention?.query.toLowerCase() ?? '';
-  const suggestions = mention
-    ? team.filter((person) => person.name.toLowerCase().includes(query)).slice(0, 6)
-    : [];
-
-  function onChange(event: React.ChangeEvent<HTMLTextAreaElement>) {
-    const value = event.target.value;
-    setBody(value);
-    if (!allowInternal) return;
-    const caret = event.target.selectionStart ?? value.length;
-    const match = /(?:^|\s)@([\p{L}\p{N}_.-]*)$/u.exec(value.slice(0, caret));
-    if (match) {
-      setMention({ query: match[1] ?? '', start: caret - (match[1]?.length ?? 0) - 1 });
-      setActive(0);
-    } else {
-      setMention(null);
-    }
-  }
-
-  function insertMention(person: Person) {
-    if (!mention) return;
-    const caret = textareaRef.current?.selectionStart ?? body.length;
-    const before = body.slice(0, mention.start);
-    const after = body.slice(caret);
-    const inserted = `@${person.name} `;
-    setBody(`${before}${inserted}${after}`);
-    setMention(null);
-    requestAnimationFrame(() => {
-      const element = textareaRef.current;
-      if (!element) return;
-      const position = before.length + inserted.length;
-      element.focus();
-      element.setSelectionRange(position, position);
-    });
-  }
-
-  function onKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (suggestions.length === 0) return;
-    if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      setActive((index) => (index + 1) % suggestions.length);
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      setActive((index) => (index - 1 + suggestions.length) % suggestions.length);
-    } else if (event.key === 'Enter' || event.key === 'Tab') {
-      event.preventDefault();
-      const person = suggestions[Math.min(active, suggestions.length - 1)];
-      if (person) insertMention(person);
-    } else if (event.key === 'Escape') {
-      setMention(null);
-    }
-  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -127,7 +72,6 @@ export function CommentsSection({
       await add.mutateAsync({ body: body.trim(), internal });
       setBody('');
       setInternal(false);
-      setMention(null);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : 'We could not post it. Try again.');
     }
@@ -195,45 +139,23 @@ export function CommentsSection({
       </div>
 
       <form onSubmit={submit} className="border-t border-border bg-surface-muted/30 p-3">
-        <div className="relative">
-          {suggestions.length > 0 ? (
-            <ul
-              role="listbox"
-              aria-label="Team members"
-              className="absolute bottom-full left-0 z-20 mb-1 w-64 overflow-hidden rounded-[10px] border border-border bg-surface py-1 shadow-pop"
-            >
-              {suggestions.map((person, index) => (
-                <li key={person.id} role="option" aria-selected={index === active}>
-                  <button
-                    type="button"
-                    onMouseDown={(event) => {
-                      event.preventDefault();
-                      insertMention(person);
-                    }}
-                    onMouseEnter={() => setActive(index)}
-                    className={cn(
-                      'flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-[12.5px] transition-colors',
-                      index === active ? 'bg-accent-soft text-accent' : 'text-foreground-soft hover:bg-surface-muted',
-                    )}
-                  >
-                    <Avatar name={person.name} src={person.avatarUrl} size="sm" />
-                    <span className="truncate">{person.name}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <Textarea
-            ref={textareaRef}
+        {allowInternal ? (
+          <MentionTextarea
             value={body}
-            onChange={onChange}
-            onKeyDown={onKeyDown}
+            onChange={setBody}
             placeholder="Write an update. Everyone on the work can read it."
             className="min-h-20 bg-surface"
             invalid={Boolean(error)}
-            aria-autocomplete="list"
           />
-        </div>
+        ) : (
+          <Textarea
+            value={body}
+            onChange={(event) => setBody(event.target.value)}
+            placeholder="Write an update. Everyone on the work can read it."
+            className="min-h-20 bg-surface"
+            invalid={Boolean(error)}
+          />
+        )}
         {error ? <p className="mt-1 text-[12px] text-danger">{error}</p> : null}
         {allowInternal ? (
           <p className="mt-1 text-[11.5px] text-muted-foreground">

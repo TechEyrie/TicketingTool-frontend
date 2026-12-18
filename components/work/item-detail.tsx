@@ -9,12 +9,13 @@ import * as React from 'react';
 import { AttachmentsSection } from '@/components/work/attachments-section';
 import { CopilotCard } from '@/components/work/copilot-card';
 import { CommentsSection } from '@/components/work/comments-section';
+import { MentionTextarea } from '@/components/work/mention-textarea';
 import { TimeSection } from '@/components/work/time-section';
 import { PriorityPill, SlaPill, StatusPill } from '@/components/work/pills';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ConfirmDialog } from '@/components/ui/dialog';
-import { Field, Select, Textarea } from '@/components/ui/field';
+import { Field, Select } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useToast } from '@/components/ui/toast';
@@ -298,9 +299,9 @@ export function ItemDetail({ itemId, type }: { itemId: string; type: ItemType })
             <CardContent>
               {editingDescription ? (
                 <div className="space-y-2">
-                  <Textarea
+                  <MentionTextarea
                     value={descriptionDraft}
-                    onChange={(event) => setDescriptionDraft(event.target.value)}
+                    onChange={setDescriptionDraft}
                     className="min-h-32"
                     autoFocus
                   />

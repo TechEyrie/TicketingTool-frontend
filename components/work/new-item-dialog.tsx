@@ -8,6 +8,7 @@ import { usePeople, useProjects, useCreateItem, useTemplates } from '@/lib/queri
 import { Button } from '@/components/ui/button';
 import { Dialog } from '@/components/ui/dialog';
 import { Field, Select, Textarea } from '@/components/ui/field';
+import { MentionTextarea } from '@/components/work/mention-textarea';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
 import { apiFetch, ApiError } from '@/lib/api';
@@ -383,10 +384,10 @@ export function NewItemDialog({
         ) : null}
 
         <Field label="Details" htmlFor="description" hint="Optional. Steps, links, or what done means.">
-          <Textarea
+          <MentionTextarea
             id="description"
             value={description}
-            onChange={(event) => setDescription(event.target.value)}
+            onChange={setDescription}
             placeholder="Add anything the person doing the work should know."
             className="min-h-20"
           />
